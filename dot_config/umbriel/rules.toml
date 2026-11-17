@@ -108,11 +108,17 @@ blur = true
 default_output = "DP-2"
 default_workspace = 1
 
+# Steam
 [[window_rule]]
 match.app_id = '^steam$'
 blur = true
 opacity = 0.92
 default_output = "DP-2"
+
+[[window_rule]]
+match.app_id = "^steam$"
+match.title = "[Bb]ig [Pp]icture"
+default_output = "DP-1"
 
 # SourceGit
 [[window_rule]]
@@ -132,6 +138,11 @@ tearing = true
 opacity = 1.0
 blur = false
 shadow = false
+
+# Remmina
+[[window_rule]]
+match.app_id = "^org\\.remmina\\.Remmina$"
+vrr = "disabled"
 
 # ######## Layer rules ########
 # Rofi
