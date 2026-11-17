@@ -15,7 +15,7 @@ natural_scroll = true
 left_handed = false
 
 [input.focus]
-follows_mouse = true
+follows_mouse = "always"
 
 [input.keyboard]
 repeat_rate = 35
