@@ -142,7 +142,7 @@ shadow = false
 # Remmina
 [[window_rule]]
 match.app_id = "^org\\.remmina\\.Remmina$"
-vrr = "disabled"
+vrr = "disabled" 
 
 # ######## Layer rules ########
 # Rofi
