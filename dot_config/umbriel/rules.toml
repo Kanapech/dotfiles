@@ -11,6 +11,10 @@ blur_popups = true
 match.app_id = '^dev.noctalia.UmbrielSharePicker'
 default_floating = true
 
+[[window_rule]]
+match.app_id = "^dev\\.noctalia\\.luciole$"
+blur = true
+
 [[layer_rule]]
 match.namespace = '^noctalia-(bar-.+|notification|dock|panel|attached-panel|osd|window-switcher|settings)$'
 blur = true
@@ -76,7 +80,7 @@ default_output = "DP-1"
 
 # Minecraft
 [[window_rule]]
-match.title = '.*minecraft.*'
+match.app_id = '^com\.mojang\.minecraft$'
 tearing = true
 default_output = "DP-1"
 
@@ -128,8 +132,9 @@ opacity = 0.92
 
 # Kitty
 [[window_rule]]
-match.app_id = 'kitty'
+match.app_id = '^kitty$'
 blur = true
+blur_ignore_alpha = 0.0
 
 # FFPlay / MPV
 [[window_rule]]

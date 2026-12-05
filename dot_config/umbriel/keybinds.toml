@@ -3,6 +3,7 @@
 "Mod+T" = "spawn kitty"
 "Mod+E" = "spawn kitty yazi"
 "Mod+B" = "spawn firefox"
+"Mod+Shift+B" = "spawn firefox --private-window"
 
 # Noctalia shell
 "Mod+R" = { action = "spawn noctalia msg panel-toggle launcher", repeat = false }
