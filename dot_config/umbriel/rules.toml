@@ -98,12 +98,30 @@ default_floating = true
 default_position = { x = 0, y = 0, anchor = "center" }
 tearing = true
 
-# JetBrains IDE fix
+# 1. Default all JetBrains windows to normal tiled windows
 [[window_rule]]
-match.app_id = '^jetbrains-.*$'
-match.title = '^$|^\s$|^win\d+$'
-default_floating = true
+match.app_id = "^jetbrains-.*$"
+default_floating = false
+default_maximize = false
+
+# 2. Prevent empty/unnamed popups & tooltips from stealing focus
+[[window_rule]]
+match.app_id = "^jetbrains-.*$"
+match.title = "^$|^\\s$|^win\\d+$"
 default_focused = false
+
+# 3. Float small confirmation/alert prompts at their natural size
+[[window_rule]]
+match.app_id = "^jetbrains-.*$"
+match.title = "^(Confirm Exit|Exit|Delete|Remove|Warning|Error|Information|Rename|Move|Copy|New .*|Add .*|Create .*|Rollback .*|Push Commits|Update Project)$"
+default_floating = true
+
+# 4. Float large dialogs (Settings, Plugins, etc.) at a clean compact size
+[[window_rule]]
+match.app_id = "^jetbrains-.*$"
+match.title = "^(Settings|Preferences|Plugins|Plugin Updates|Welcome to .*|Import .*|Project Structure|Commit|Find in Files|Replace in Files|Tip of the Day|About .*)$|^Settings – .*"
+default_floating = true
+default_floating_size_px = { width = 1050, height = 750 }
 
 # Discord
 [[window_rule]]
