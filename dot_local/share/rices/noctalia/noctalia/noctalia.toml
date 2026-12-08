@@ -1,4 +1,5 @@
 [accessibility]
+font_scale = 1.0
 high_contrast = false
 ui_scale = 1.0
 
@@ -34,7 +35,7 @@ order = [ "default" ]
     capsule_fill = "surface_container"
     capsule_opacity = 0.5
     capsule_padding = 6.0
-    capsule_thickness = 0.75999999046325684
+    capsule_thickness = 0.7599999904632568
     center = [ "group:g2" ]
     compositor_blur = true
     concave_edge_corners = false
@@ -195,7 +196,7 @@ active_opacity = 1.0
 active_scale = 1.0
 auto_hide = false
 auto_hide_reveal_delay_ms = 250
-background_opacity = 0.87999999523162842
+background_opacity = 0.8799999952316284
 border = "outline_variant"
 border_width = 0.0
 colorize_icons = false
@@ -206,8 +207,8 @@ enabled = false
 icon_saturation = 1.0
 icon_shadow = false
 icon_size = 48
-inactive_opacity = 0.85000002384185791
-inactive_scale = 0.85000002384185791
+inactive_opacity = 0.8500000238418579
+inactive_scale = 0.8500000238418579
 item_spacing = 6
 launcher_custom_image = ""
 launcher_custom_image_colorize = false
@@ -395,6 +396,7 @@ widget_order = [
         show_keyboard_layout = true
         show_login_button = true
         show_media = true
+        show_media_controls = true
         show_password_reveal = true
         show_session_buttons = true
         show_unlock_hint = true
@@ -424,6 +426,7 @@ widget_order = [
         show_keyboard_layout = true
         show_login_button = true
         show_media = true
+        show_media_controls = true
         show_password_reveal = true
         show_session_buttons = true
         show_unlock_hint = true
@@ -453,6 +456,7 @@ widget_order = [
         show_keyboard_layout = true
         show_login_button = true
         show_media = true
+        show_media_controls = true
         show_password_reveal = true
         show_session_buttons = true
         show_unlock_hint = true
@@ -461,12 +465,12 @@ widget_order = [
     [lockscreen_widgets.widget."lockscreen-login-box@WL-1"]
     box_height = 196.0
     box_width = 810.0
-    cx = 633.50115966796875
-    cy = 613.15899658203125
+    cx = 473.37445068359375
+    cy = 922.343994140625
     enabled = true
     output = "WL-1"
-    placement_height = 706.0
-    placement_width = 1266.0
+    placement_height = 1062.0
+    placement_width = 946.0
     rotation = 0.0
     type = "login_box"
 
@@ -482,6 +486,7 @@ widget_order = [
         show_keyboard_layout = true
         show_login_button = true
         show_media = true
+        show_media_controls = true
         show_password_reveal = true
         show_session_buttons = true
         show_unlock_hint = true
@@ -596,7 +601,7 @@ widget_order = [
 
         [lockscreen_widgets.widget.lockscreen-widget-0000000000000007.settings]
         background = false
-        background_opacity = 0.80000000000000004
+        background_opacity = 0.8
         bands = 64
         centered = false
         mirrored = true
@@ -604,8 +609,8 @@ widget_order = [
         show_when_idle = true
 
     [lockscreen_widgets.widget.lockscreen-widget-0000000000000008]
-    box_height = 108.88889312744141
-    box_width = 391.19992065429688
+    box_height = 108.8888931274414
+    box_width = 391.1999206542969
     cx = 1280.0
     cy = 974.4444580078125
     enabled = true
@@ -646,7 +651,7 @@ widget_order = [
 
         [lockscreen_widgets.widget.lockscreen-widget-000000000000000a.settings]
         background = false
-        background_opacity = 0.80000000000000004
+        background_opacity = 0.8
         center_text = true
         format = "{:%A %d %b %Y}"
         shadow = false
@@ -750,7 +755,7 @@ temperature_day = 6500
 temperature_night = 4000
 
 [notification]
-background_opacity = 0.55000001192092896
+background_opacity = 0.550000011920929
 border = false
 border_color = "outline_variant"
 border_width = 1.0
@@ -775,7 +780,7 @@ show_progress_bar = true
 width = 360
 
 [osd]
-background_opacity = 0.55000001192092896
+background_opacity = 0.550000011920929
 border = true
 border_color = "outline_variant"
 border_width = 1.0
@@ -842,7 +847,6 @@ corner_radius_scale = 1.0
 date_format = "%A, %x"
 disable_mipmaps = false
 external_ip_enabled = false
-font_family = "sans-serif"
 input_borders = true
 launch_apps_as_systemd_services = false
 launch_apps_custom_command = ""
@@ -872,7 +876,7 @@ umbriel_overview_type_to_launch_enabled = false
 
     [shell.animation]
     enabled = true
-    speed = 2.7000000476837158
+    speed = 2.700000047683716
 
     [shell.greeter_sync]
     auto_sync = false
@@ -964,7 +968,7 @@ umbriel_overview_type_to_launch_enabled = false
     pipe_to_command = false
     quality = 90
     region_border_width = 2.0
-    region_dim_opacity = 0.64999997615814209
+    region_dim_opacity = 0.6499999761581421
     region_modifier = "none"
     remember_last_region = false
     save_to_file = true
@@ -1036,7 +1040,7 @@ umbriel_overview_type_to_launch_enabled = false
         variant = "destructive"
 
     [shell.shadow]
-    alpha = 0.55000001192092896
+    alpha = 0.550000011920929
     direction = "down"
 
     [shell.window_switcher]
@@ -1100,11 +1104,22 @@ shell_mode = "follow"
 source = "wallpaper"
 sync_color_scheme = true
 terminal_colors = "palette"
-wallpaper_scheme = "m3-tonal-spot"
+wallpaper_scheme = "m3-content"
 
     [theme.templates]
-    builtin_ids = [ "btop", "gtk3", "gtk4", "hyprland", "kitty", "umbriel" ]
-    community_ids = [ "pear-desktop", "chromium-based", "micro", "neovim", "vscode", "heroiclauncher", "steam", "rofi", "yazi" ]
+    builtin_ids = [ "btop", "gtk3", "gtk4", "hyprland", "kitty", "luciole", "umbriel" ]
+    community_ids = [
+        "opencode",
+        "pear-desktop",
+        "chromium-based",
+        "micro",
+        "neovim",
+        "vscode",
+        "heroiclauncher",
+        "steam",
+        "rofi",
+        "yazi"
+    ]
     enable_builtin_templates = true
     enable_community_templates = true
 
