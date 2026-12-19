@@ -3,3 +3,6 @@
 .config/hypr/hyprlock
 .config/hypr/hypridle
 .config/noctalia
+
+# Repo tooling, not deployed to $HOME
+bootstrap.sh
