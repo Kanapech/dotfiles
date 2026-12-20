@@ -1,3 +1,4 @@
+{{- if eq (index . "machine" | default "default") "main" -}}
 # ######## Noctalia ########
 [[window_rule]]
 match.app_id = '^dev\.noctalia\.Noctalia$'
@@ -72,6 +73,15 @@ default_pinned = true
 default_floating_size_px = { width = 480, height = 270 }
 default_position = { x = 20, y = 20, anchor = "top_right" }
 
+# Vesktop stream popout
+[[window_rule]]
+match.app_id = "^vesktop$"
+match.title = "^Stream de "
+default_pinned = true
+default_floating_size_px = { width = 640, height = 360 }
+default_position = { x = 24, y = 24, anchor = "bottom_right" }
+default_focused = false
+
 # Tearing (games)
 [[window_rule]]
 match.title = '.*\.exe'
@@ -83,6 +93,7 @@ default_output = "DP-1"
 match.app_id = '^com\.mojang\.minecraft$'
 tearing = true
 default_output = "DP-1"
+vrr = "disabled"
 
 # Steam Games
 [[window_rule]]
@@ -174,3 +185,4 @@ match.namespace = 'rofi'
 blur = true
 blur_optimized = false
 blur_ignore_alpha = 0.2
+{{- end }}

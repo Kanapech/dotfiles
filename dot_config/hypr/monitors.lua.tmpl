@@ -1,0 +1,24 @@
+{{- if eq (index . "machine" | default "default") "main" -}}
+hl.monitor({
+    output = "HDMI-A-1",
+    mode = "1920x1080@60.0",
+    position = "4480x360",
+    scale = 1.0,
+    mirror = "DP-1",
+    vrr = 0
+})
+hl.monitor({
+    output = "DP-1",
+    mode = "2560x1440@240.0",
+    position = "1920x0",
+    scale = 1,
+    vrr = 0
+})
+hl.monitor({
+    output = "DP-2",
+    mode = "1920x1080@119.98",
+    position = "0x280",
+    scale = 1,
+    vrr = 0
+})
+{{- end }}

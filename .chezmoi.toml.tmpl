@@ -1,0 +1,4 @@
+{{- $machine := promptChoiceOnce . "machine" "machine" (list "main" "new") -}}
+
+[data]
+    machine = {{ $machine | quote }}
