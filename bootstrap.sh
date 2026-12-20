@@ -58,12 +58,16 @@ pkg_install() {
   elif command -v yay >/dev/null; then
     yay -S --needed "${pkgs[@]}"
   else
-    pacman -S --needed "${pkgs[@]}"
+    sudo pacman -S --needed "${pkgs[@]}"
   fi
 }
 
 # ── 1. Core dependencies ──────────────────────────────────────────────────
 log "Installing core dependencies (fish dasel jq chezmoi lua)"
+if ! command -v paru >/dev/null && ! command -v yay >/dev/null; then
+  log "No AUR helper found — installing paru (official repo, needed for dasel)"
+  sudo pacman -S --needed paru || warn "could not install paru"
+fi
 if command -v paru >/dev/null || command -v yay >/dev/null; then
   pkg_install fish dasel jq chezmoi lua
 else
