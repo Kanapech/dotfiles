@@ -1,4 +1,4 @@
-{{- if eq (index . "machine" | default "default") "main" -}}
+{{- $machine := index . "machine" | default "default" -}}
 # ######## Noctalia ########
 [[window_rule]]
 match.app_id = '^dev\.noctalia\.Noctalia$'
@@ -86,20 +86,26 @@ default_focused = false
 [[window_rule]]
 match.title = '.*\.exe'
 tearing = true
+{{- if eq $machine "main" }}
 default_output = "DP-1"
+{{- end }}
 
 # Minecraft
 [[window_rule]]
 match.app_id = '^com\.mojang\.minecraft$'
 tearing = true
+{{- if eq $machine "main" }}
 default_output = "DP-1"
+{{- end }}
 vrr = "disabled"
 
 # Steam Games
 [[window_rule]]
 match.app_id = '^steam_app'
 tearing = true
+{{- if eq $machine "main" }}
 default_output = "DP-1"
+{{- end }}
 
 # Archetype Plini
 [[window_rule]]
@@ -138,20 +144,27 @@ default_floating_size_px = { width = 1050, height = 750 }
 [[window_rule]]
 match.app_id = '^(discord|legcord|vesktop)$'
 blur = true
+{{- if eq $machine "main" }}
 default_output = "DP-2"
 default_workspace = 1
+{{- end }}
 
 # Steam
 [[window_rule]]
 match.app_id = '^steam$'
 blur = true
 opacity = 0.92
+{{- if eq $machine "main" }}
 default_output = "DP-2"
+{{- end }}
 
+{{- if eq $machine "main" }}
+# Steam Big Picture → main monitor
 [[window_rule]]
 match.app_id = "^steam$"
 match.title = "[Bb]ig [Pp]icture"
 default_output = "DP-1"
+{{- end }}
 
 # SourceGit
 [[window_rule]]
@@ -176,7 +189,7 @@ shadow = false
 # Remmina
 [[window_rule]]
 match.app_id = "^org\\.remmina\\.Remmina$"
-vrr = "disabled" 
+vrr = "disabled"
 
 # ######## Layer rules ########
 # Rofi
@@ -185,4 +198,3 @@ match.namespace = 'rofi'
 blur = true
 blur_optimized = false
 blur_ignore_alpha = 0.2
-{{- end }}
