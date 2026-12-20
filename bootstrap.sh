@@ -85,6 +85,16 @@ if [[ "$DESKTOP" -eq 1 ]]; then
     || warn "some desktop packages failed to install"
 fi
 
+# ── 2b. GPU: NVIDIA drivers + modeset check ───────────────────────────────
+if command -v lspci >/dev/null && lspci | grep -qi nvidia; then
+  log "NVIDIA GPU detected — installing drivers"
+  pkg_install nvidia nvidia-utils || warn "NVIDIA drivers failed to install"
+  modeset="$(cat /sys/module/nvidia_drm/parameters/modeset 2>/dev/null || echo unknown)"
+  if [[ "$modeset" != "Y" ]]; then
+    warn "nvidia_drm.modeset='$modeset' (not Y) — enable nvidia_drm.modeset=1 in kernel cmdline and reboot; compositor may fail otherwise"
+  fi
+fi
+
 # ── 3. Ensure dotfiles at ~/.local/share/chezmoi ──────────────────────────
 CHEZMOI_SRC="$HOME/.local/share/chezmoi"
 if [[ ! -d "$CHEZMOI_SRC/.git" ]]; then
