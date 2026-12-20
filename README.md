@@ -40,3 +40,16 @@ To add a new machine config:
 1. Set `machine` in `~/.config/chezmoi/chezmoi.toml`.
 2. Add a branch in the relevant template (e.g., `{{- if eq (index . "machine" | default "default") "laptop" -}}`).
 3. Re-run `chezmoi apply`.
+
+## Troubleshooting
+
+### Session bounces back to the greeter
+- Check the compositor logs: `journalctl --user -xeu umbriel.service` (or the hyprland equivalent).
+- **Hybrid-GPU laptops**: forcing `__EGL_VENDOR_LIBRARY_FILENAMES` to the NVIDIA vendor breaks EGL when the panel (`eDP-1`) is on the Intel iGPU. The env templates gate the NVIDIA vars to `machine = main`; non-main machines use the Intel iGPU. NVIDIA stays available for games via PRIME offload.
+- **Missing binaries / bad knob**: run `rice doctor` — it checks session binaries, the `/etc/rice/compositor` knob, the `rice.desktop` entry, and NVIDIA modeset.
+
+### "include not found" / "module not found" on a non-main machine
+chezmoi does **not** create files whose template renders to empty, so a required `[include]` (umbriel) or `require` (hyprland) of such a file crashes the compositor. Keep machine-specific files in `[include.optional]` and gate `require`s on `machine` so non-main machines never reference a missing file.
+
+### Stuck in a login → crash → greeter loop
+SDDM autologin retries the failing session. Break the loop by switching to a TTY (Ctrl+Alt+F3), fixing the config, or removing `/etc/sddm.conf.d/autologin.conf`.
