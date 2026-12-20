@@ -5,17 +5,27 @@
 # Idempotent: safe to re-run. Creates/repairs everything needed for the
 # rice-switcher + chezmoi dotfile system to work from a fresh clone.
 #
+# Run as your NORMAL user — do NOT use sudo. Package installs (paru/pacman)
+# and the system-file step use sudo internally; chezmoi and clones stay
+# user-owned. If launched under sudo, it re-executes as the invoking user.
+#
 # Usage:
 #   ./bootstrap.sh [--compositor hyprland|umbriel] [--no-autologin]
-#                  [--no-desktop] [--rice-base PATH]
+#                  [--no-desktop] [--rice-base PATH] [--ssh]
 #
-# Defaults: compositor=hyprland, autologin=on, desktop=on.
+# Defaults: compositor=hyprland, autologin=on, desktop=on, HTTPS clones.
+# --ssh uses git@github.com URLs (needs your SSH key set up first).
 #
 set -euo pipefail
 
+# ── Drop root: if launched under sudo, re-exec as the invoking user ───────
+if [[ $EUID -eq 0 ]] && [[ -n "${SUDO_USER:-}" ]] && [[ "$SUDO_USER" != "root" ]]; then
+  exec sudo -u "$SUDO_USER" "$0" "$@"
+fi
+
 # ── Config ────────────────────────────────────────────────────────────────
-DOTFILES_REPO="git@github.com:Kanapech/dotfiles.git"
-RICE_SWITCHER_REPO="git@github.com:Kanapech/rice-switcher.git"
+DOTFILES_REPO="https://github.com/Kanapech/dotfiles.git"
+RICE_SWITCHER_REPO="https://github.com/Kanapech/rice-switcher.git"
 
 COMPOSITOR="hyprland"
 AUTLOGIN=1
@@ -29,7 +39,8 @@ while [[ $# -gt 0 ]]; do
     --no-autologin) AUTLOGIN=0; shift ;;
     --no-desktop)   DESKTOP=0; shift ;;
     --rice-base)    [[ $# -ge 2 ]] || { echo "[error] --rice-base needs a value" >&2; exit 1; }; RICE_BASE="$2"; shift 2 ;;
-    -h|--help)      sed -n '3,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --ssh)          DOTFILES_REPO="git@github.com:Kanapech/dotfiles.git"; RICE_SWITCHER_REPO="git@github.com:Kanapech/rice-switcher.git"; shift ;;
+    -h|--help)      awk 'NR>1{if(/^#/){sub(/^# ?/,"");print}else{exit}}' "$0"; exit 0 ;;
     *)              echo "[error] unknown arg: $1" >&2; exit 1 ;;
   esac
 done
