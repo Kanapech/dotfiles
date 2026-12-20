@@ -11,7 +11,7 @@
 #
 # Usage:
 #   ./bootstrap.sh [--compositor hyprland|umbriel] [--no-autologin]
-#                  [--no-desktop] [--rice-base PATH] [--ssh]
+#                  [--no-desktop] [--rice-base PATH] [--rice NAME] [--ssh]
 #
 # Defaults: compositor=hyprland, autologin=on, desktop=on, HTTPS clones.
 # --ssh uses git@github.com URLs (needs your SSH key set up first).
@@ -31,6 +31,7 @@ COMPOSITOR="hyprland"
 AUTLOGIN=1
 DESKTOP=1
 RICE_BASE="$HOME/.local/share/rices"
+RICE=""
 
 # ── Args ──────────────────────────────────────────────────────────────────
 while [[ $# -gt 0 ]]; do
@@ -39,6 +40,7 @@ while [[ $# -gt 0 ]]; do
     --no-autologin) AUTLOGIN=0; shift ;;
     --no-desktop)   DESKTOP=0; shift ;;
     --rice-base)    [[ $# -ge 2 ]] || { echo "[error] --rice-base needs a value" >&2; exit 1; }; RICE_BASE="$2"; shift 2 ;;
+    --rice)         [[ $# -ge 2 ]] || { echo "[error] --rice needs a value" >&2; exit 1; }; RICE="$2"; shift 2 ;;
     --ssh)          DOTFILES_REPO="git@github.com:Kanapech/dotfiles.git"; RICE_SWITCHER_REPO="git@github.com:Kanapech/rice-switcher.git"; shift ;;
     -h|--help)      awk 'NR>1{if(/^#/){sub(/^# ?/,"");print}else{exit}}' "$0"; exit 0 ;;
     *)              echo "[error] unknown arg: $1" >&2; exit 1 ;;
@@ -126,7 +128,13 @@ if [[ ! -f "$RS_CONFIG_DIR/config.fish" ]]; then
   echo "set -gx RICE_BASE $RICE_BASE" > "$RS_CONFIG_DIR/config.fish"
 fi
 
-# ── 7. chezmoi apply ──────────────────────────────────────────────────────
+# ── 7. Seed rice.active + chezmoi init/apply ──────────────────────────────
+if [[ -n "$RICE" ]]; then
+  log "Seeding rice.active = $RICE"
+  sed -i "s/^active = .*/active = \"$RICE\"/" "$CHEZMOI_SRC/.chezmoidata.toml"
+fi
+log "chezmoi init (prompts for 'machine' once per machine)"
+chezmoi init || warn "chezmoi init reported issues"
 log "chezmoi apply"
 chezmoi apply --no-tty || warn "chezmoi apply reported issues"
 
