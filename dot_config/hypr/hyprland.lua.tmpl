@@ -13,9 +13,11 @@ require("env")
 -- General settings (inputs, binds, cursor etc)
 require("general")
 
--- nwg-displays
+-- Machine-specific monitor/workspace layout (main only; others auto-detect via general.lua)
+{{- if eq (index . "machine" | default "default") "main" }}
 require("workspaces")
 require("monitors")
+{{- end }}
 
 -- Rice-specific config
 require("../../.local/share/rices/{{ .rice.active }}/hypr/rice")
