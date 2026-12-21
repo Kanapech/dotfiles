@@ -20,14 +20,13 @@ require("monitors")
 {{- end }}
 
 -- Rice-specific config
-require("../../.local/share/rices/{{ .rice.active }}/hypr/rice")
+require("../../.local/share/rices/{{ .rice.active }}/hypr/execs")
+require("../../.local/share/rices/{{ .rice.active }}/hypr/general")
+require("../../.local/share/rices/{{ .rice.active }}/hypr/rules")
+require("../../.local/share/rices/{{ .rice.active }}/hypr/colors")
+require("../../.local/share/rices/{{ .rice.active }}/hypr/keybinds")
 
--- Sync environment to D-Bus and systemd, and other startup tasks
+-- Execute current rice start (owns shell processes + sunshine restart)
 hl.on("hyprland.start", function()
-    hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_RUNTIME_DIR")
-    hl.exec_cmd("systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_RUNTIME_DIR DBUS_SESSION_BUS_ADDRESS")
-    hl.exec_cmd("systemctl --user restart sunshine.service")
-
-    -- Execute current rice start
     hl.exec_cmd("bash ~/.local/share/rices/{{ .rice.active }}/scripts/start.sh")
 end)

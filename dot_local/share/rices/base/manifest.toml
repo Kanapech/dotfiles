@@ -5,3 +5,6 @@
 "rofi" = "~/.config/rofi"
 "yazi" = "~/.config/yazi"
 "kitty" = "~/.config/kitty"
+
+[validate]
+lua = "luac -p hypr/*.lua"

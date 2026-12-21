@@ -28,7 +28,7 @@ DOTFILES_REPO="https://github.com/Kanapech/dotfiles.git"
 RICE_SWITCHER_REPO="https://github.com/Kanapech/rice-switcher.git"
 
 COMPOSITOR="hyprland"
-AUTLOGIN=1
+AUTOLOGIN=1
 DESKTOP=1
 RICE_BASE="$HOME/.local/share/rices"
 RICE=""
@@ -37,7 +37,7 @@ RICE=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --compositor)   [[ $# -ge 2 ]] || { echo "[error] --compositor needs a value" >&2; exit 1; }; COMPOSITOR="$2"; shift 2 ;;
-    --no-autologin) AUTLOGIN=0; shift ;;
+    --no-autologin) AUTOLOGIN=0; shift ;;
     --no-desktop)   DESKTOP=0; shift ;;
     --rice-base)    [[ $# -ge 2 ]] || { echo "[error] --rice-base needs a value" >&2; exit 1; }; RICE_BASE="$2"; shift 2 ;;
     --rice)         [[ $# -ge 2 ]] || { echo "[error] --rice needs a value" >&2; exit 1; }; RICE="$2"; shift 2 ;;
@@ -184,7 +184,7 @@ EOF
 
 echo "$COMPOSITOR" | sudo tee /etc/rice/compositor >/dev/null
 
-if [[ "$AUTLOGIN" -eq 1 ]]; then
+if [[ "$AUTOLOGIN" -eq 1 ]]; then
   sudo mkdir -p /etc/sddm.conf.d
   sudo tee /etc/sddm.conf.d/autologin.conf >/dev/null <<EOF
 [Autologin]

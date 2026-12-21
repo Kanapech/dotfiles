@@ -1,10 +1,4 @@
-hl.on("hyprland.start", function()
-    -- Core components (authentication, lock screen)
-    hl.exec_cmd("gnome-keyring-daemon --start --components=secrets")
-    hl.exec_cmd("hyprpm reload -n") -- Plugins
-    hl.exec_cmd("dbus-update-activation-environment --all")
-    hl.exec_cmd("sleep 1 && dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
-
-    -- Cursor
-    hl.exec_cmd("hyprctl setcursor Bibata-Modern-Classic 24")
-end)
+-- ######## Default rice session startup.
+-- Shared session concerns (keyring, D-Bus env sync, cursor) come from base;
+-- nothing rice-specific to add here — start.sh owns waybar/swaync/hyprpaper.
+require("../../.local/share/rices/base/hypr/execs-core")
