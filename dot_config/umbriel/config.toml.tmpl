@@ -4,8 +4,8 @@
 [general]
 autostart = [
     "bash {{ .chezmoi.homeDir }}/.local/share/rices/{{ .rice.active }}/scripts/start.sh",
-    "bash {{ .chezmoi.homeDir }}/.config/umbriel/lock-at-start.sh"
-]
+{{ if eq .rice.active "noctalia" }}    "bash {{ .chezmoi.homeDir }}/.config/umbriel/lock-at-start.sh"
+{{ end -}}]
 mod_key = "Super"
 show_cheatsheet = false
 
@@ -24,5 +24,7 @@ files = [
 [include.optional]
 files = [
 	"monitors.toml",
-	"rules.toml"
+	"rules.toml",
+	"{{ .chezmoi.homeDir }}/.local/share/rices/base/umbriel/keybinds.toml",
+	"{{ .chezmoi.homeDir }}/.local/share/rices/{{ .rice.active }}/umbriel/keybinds.toml"
 ]

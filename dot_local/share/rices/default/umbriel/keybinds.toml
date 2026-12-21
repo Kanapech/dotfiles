@@ -1,0 +1,37 @@
+# Default rice binds — loaded via [include.optional] in ~/.config/umbriel/config.toml.
+# Mirrors the default rice's Hyprland keybinds.lua (Waybar, SwayNC, rofi).
+
+# Shell
+"Mod+R" = { action = "spawn pkill rofi || rofi -show drun", repeat = false }
+"Mod+V" = { action = "spawn pkill rofi || cliphist list | rofi -dmenu | cliphist decode | wl-copy", repeat = false }
+"Mod+period" = { action = "spawn pkill rofi || BEMOJI_PICKER_CMD='rofi -dmenu' bemoji -t -c -n", repeat = false }
+
+# Bar / notifications
+"Mod+J" = "spawn pkill -SIGUSR1 waybar"
+"Mod+Shift+J" = "spawn pkill -SIGUSR2 waybar"
+"Mod+N" = "spawn swaync-client -t"
+"Mod+Shift+N" = "spawn playerctl next"
+
+# Volume / brightness (no shell OSD — plain wpctl/brightnessctl)
+"XF86AudioRaiseVolume" = "spawn wpctl set-volume @DEFAULT_AUDIO_SINK@ 2%+ -l 1.5"
+"XF86AudioLowerVolume" = "spawn wpctl set-volume @DEFAULT_AUDIO_SINK@ 2%-"
+"XF86AudioMute" = "spawn wpctl set-mute @DEFAULT_SINK@ toggle"
+"XF86AudioMicMute" = "spawn wpctl set-mute @DEFAULT_SOURCE@ toggle"
+"XF86MonBrightnessUp" = "spawn brightnessctl s 5%+"
+"XF86MonBrightnessDown" = "spawn brightnessctl s 5%-"
+
+# Media
+"XF86AudioPlay" = "spawn playerctl play-pause"
+"XF86AudioNext" = "spawn playerctl next"
+"XF86AudioPrev" = "spawn playerctl previous"
+"Mod+Shift+P" = "spawn playerctl play-pause"
+
+# Session — suspend only; Mod+L (lock) has no owner under Umbriel yet
+# (hyprlock/hypridle are Hyprland-only).
+"Mod+Shift+L" = "spawn systemctl suspend"
+
+# Screenshots — Umbriel's native system ONLY (default rice has no shell UI).
+# Do not bind noctalia msg screenshot-* here.
+"Print" = "screenshot-output"
+"Ctrl+Print" = "screenshot-all"
+"Mod+Shift+S" = "screenshot-region"

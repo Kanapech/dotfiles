@@ -1,0 +1,6 @@
+# Rice switching — rice-independent, loaded for every rice via [include.optional]
+# in ~/.config/umbriel/config.toml.
+
+[keybinds]
+"Alt+R" = { action = "spawn fish -i -c rice-menu", repeat = false }
+"Mod+Shift+R" = { action = "spawn fish -i -c rice-cycle", repeat = false }

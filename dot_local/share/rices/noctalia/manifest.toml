@@ -6,6 +6,10 @@ description = "Noctalia shell, both Hyprland and Umbriel compatible (bar, launch
 [inherit]
 base = "base"
 
+[scripts]
+start = "scripts/start.sh"
+stop = "scripts/stop.sh"
+
 [symlinks]
 "noctalia" = "~/.config/noctalia"
 

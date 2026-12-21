@@ -1,0 +1,34 @@
+# Noctalia shell binds — loaded via [include.optional] in ~/.config/umbriel/config.toml.
+# Everything here goes through Noctalia's IPC so the shell UI owns it.
+
+# Shell
+"Mod+R" = { action = "spawn noctalia msg panel-toggle launcher", repeat = false }
+"Alt+Tab" = "spawn noctalia msg window-switcher"
+"Mod+N" = "spawn noctalia msg panel-toggle control-center"
+"Mod+V" = "spawn noctalia msg panel-toggle clipboard"
+"Mod+Comma" = "spawn noctalia msg settings-toggle"
+"Mod+J" = "spawn noctalia msg bar-toggle"
+"Mod+Shift+N" = "spawn noctalia msg notification-dnd-toggle"
+
+# Session
+"Mod+L" = "spawn noctalia msg session-lock"
+"Mod+Shift+L" = "spawn noctalia msg session-lock-and-suspend"
+
+# Volume / brightness (Noctalia OSD)
+"XF86AudioRaiseVolume" = "spawn noctalia msg volume-up"
+"XF86AudioLowerVolume" = "spawn noctalia msg volume-down"
+"XF86AudioMute" = "spawn noctalia msg volume-mute"
+"XF86MonBrightnessUp" = "spawn noctalia msg brightness-up"
+"XF86MonBrightnessDown" = "spawn noctalia msg brightness-down"
+"XF86AudioMicMute" = "spawn wpctl set-mute @DEFAULT_SOURCE@ toggle"
+
+# Media
+"XF86AudioPlay" = "spawn playerctl play-pause"
+"XF86AudioNext" = "spawn playerctl next"
+"XF86AudioPrev" = "spawn playerctl previous"
+
+# Screenshots — Noctalia's own system ONLY. Do not also bind Umbriel's native
+# screenshot-* actions here: Noctalia captures through its own UI (annotation,
+# confirmation, save directory) and the two would fight over the same keys.
+"Print" = "spawn noctalia msg screenshot-fullscreen"
+"Shift+Print" = "spawn noctalia msg screenshot-region"
