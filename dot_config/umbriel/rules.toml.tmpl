@@ -1,27 +1,12 @@
 {{- $machine := index . "machine" | default "default" -}}
-# ######## Noctalia ########
+# Shell-specific rules (Noctalia surfaces, rofi, waybar, swaync) live in each
+# rice's umbriel/rules.toml, included via [include.optional].
+
+# Umbriel's own screencast share picker — a compositor component, present
+# regardless of the active rice (despite the dev.noctalia app_id).
 [[window_rule]]
-match.app_id = '^dev\.noctalia\.Noctalia$'
+match.app_id = '^dev.noctalia.UmbrielSharePicker$'
 default_floating = true
-blur = true
-blur_optimized = false
-blur_ignore_alpha = 0.01
-blur_popups = true
-
-[[window_rule]]
-match.app_id = '^dev.noctalia.UmbrielSharePicker'
-default_floating = true
-
-[[window_rule]]
-match.app_id = "^dev\\.noctalia\\.luciole$"
-blur = true
-
-[[layer_rule]]
-match.namespace = '^noctalia-(bar-.+|notification|dock|panel|attached-panel|osd|window-switcher|settings)$'
-blur = true
-blur_optimized = false
-blur_ignore_alpha = 0.01
-blur_popups = true
 
 # ######## Window rules ########
 
@@ -190,11 +175,3 @@ shadow = false
 [[window_rule]]
 match.app_id = "^org\\.remmina\\.Remmina$"
 vrr = "disabled"
-
-# ######## Layer rules ########
-# Rofi
-[[layer_rule]]
-match.namespace = 'rofi'
-blur = true
-blur_optimized = false
-blur_ignore_alpha = 0.2
