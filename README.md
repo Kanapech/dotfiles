@@ -41,6 +41,54 @@ To add a new machine config:
 2. Add a branch in the relevant template (e.g., `{{- if eq (index . "machine" | default "default") "laptop" -}}`).
 3. Re-run `chezmoi apply`.
 
+## Adding a new rice
+
+A rice is a directory under `~/.local/share/rices/<name>/` (source: `dot_local/share/rices/<name>/` in this repo). Each rice declares its layout in `manifest.toml` and only carries what makes it different from the shared core — everything else comes from `base/` or the compositor config.
+
+### Layout
+
+```
+rices/<name>/
+├── manifest.toml          # metadata, inherit, scripts, symlinks, validate
+├── hypr/                  # Hyprland side
+│   ├── keybinds.lua       # shell binds; requires base binds-core first
+│   ├── rules.lua          # shell rules; requires base rules-core first
+│   ├── colors.lua         # requires base colors-core
+│   ├── execs.lua          # requires base execs-core (+ rice-specific startup)
+│   └── general.lua        # rice-specific compositor settings (optional)
+├── umbriel/               # Umbriel side
+│   ├── keybinds.toml      # shell binds ([keybinds] header!)
+│   └── rules.toml         # shell window/layer rules ([[window_rule]]/[[layer_rule]])
+├── scripts/
+│   ├── start.sh           # idempotent: starts shell processes (bar, shell, wallpaper)
+│   └── stop.sh            # idempotent: kills them; NEVER kill lockers
+└── <shell dirs>           # e.g. waybar/, swaync/, noctalia/ — symlinked by manifest
+```
+
+### Steps
+
+1. **Copy the closest rice** (`cp -r rices/default rices/<name>` is a good start) and edit `manifest.toml`:
+   - `[metadata]`: author, version, description
+   - `[inherit]`: `base = "base"` (gives you hypridle/hyprlock, rofi, yazi, kitty symlinks)
+   - `[scripts]`: `start`/`stop` (declared; the switcher runs them by path)
+   - `[symlinks]`: `"<rice-relative path>" = "~/.config/<target>"` for each shell config dir
+   - `[validate]`: e.g. `lua = "luac -p hypr/*.lua"` (run by `rice doctor`)
+
+2. **Hyprland** (`hypr/*.lua`): each file starts with `require("../../.local/share/rices/base/hypr/<x>-core")` and then adds only shell-specific binds/rules/colors/execs. Do **not** re-add core binds — they're already in the core file and you'd double-bind keys.
+
+3. **Umbriel** (`umbriel/*.toml`): keybinds need the `[keybinds]` table header or Umbriel rejects the file. Screenshots: bind **one** system only — your shell's (`noctalia msg screenshot-*`) *or* Umbriel-native (`screenshot-output`/`screenshot-region`), never both.
+
+4. **Scripts**: `start.sh`/`stop.sh` must be idempotent (safe to run twice) and executable (`chmod +x`). Ownership rules: start.sh owns shell processes + sunshine; execs-core owns D-Bus/keyring/cursor. Never kill lockers in stop.sh (remote-access machine).
+
+5. **Validate and switch**:
+   ```bash
+   rice doctor <name>     # manifest, scripts, symlinks, custom validators
+   rice switch <name>     # chezmoi apply + symlinks + stop/start
+   rice list              # confirm active
+   ```
+
+No compositor-config edits are needed: `hyprland.lua.tmpl` and `config.toml.tmpl` reference the rice by `{{ .rice.active }}` via `[include.optional]`, so a missing `umbriel/` dir just means core binds only.
+
 ## Troubleshooting
 
 ### Session bounces back to the greeter
@@ -50,6 +98,9 @@ To add a new machine config:
 
 ### "include not found" / "module not found" on a non-main machine
 chezmoi does **not** create files whose template renders to empty, so a required `[include]` (umbriel) or `require` (hyprland) of such a file crashes the compositor. Keep machine-specific files in `[include.optional]` and gate `require`s on `machine` so non-main machines never reference a missing file.
+
+### Umbriel rejects rice keybinds/rules ("unknown key Mod+R")
+Include files under `rices/<name>/umbriel/` must declare the right table header: `[keybinds]` for keybinds, `[[window_rule]]`/`[[layer_rule]]` for rules. A file with bare `"<chord>" = "..."` entries is invalid TOML for Umbriel and the whole config is rejected. Run `umbriel config validate` after editing.
 
 ### Stuck in a login → crash → greeter loop
 SDDM autologin retries the failing session. Break the loop by switching to a TTY (Ctrl+Alt+F3), fixing the config, or removing `/etc/sddm.conf.d/autologin.conf`.
