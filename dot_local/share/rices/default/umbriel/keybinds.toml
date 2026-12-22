@@ -1,6 +1,7 @@
 # Default rice binds — loaded via [include.optional] in ~/.config/umbriel/config.toml.
 # Mirrors the default rice's Hyprland keybinds.lua (Waybar, SwayNC, rofi).
 
+[keybinds]
 # Shell
 "Mod+R" = { action = "spawn pkill rofi || rofi -show drun", repeat = false }
 "Mod+V" = { action = "spawn pkill rofi || cliphist list | rofi -dmenu | cliphist decode | wl-copy", repeat = false }

@@ -1,6 +1,7 @@
 # Noctalia shell binds — loaded via [include.optional] in ~/.config/umbriel/config.toml.
 # Everything here goes through Noctalia's IPC so the shell UI owns it.
 
+[keybinds]
 # Shell
 "Mod+R" = { action = "spawn noctalia msg panel-toggle launcher", repeat = false }
 "Alt+Tab" = "spawn noctalia msg window-switcher"
