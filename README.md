@@ -103,4 +103,4 @@ chezmoi does **not** create files whose template renders to empty, so a required
 Include files under `rices/<name>/umbriel/` must declare the right table header: `[keybinds]` for keybinds, `[[window_rule]]`/`[[layer_rule]]` for rules. A file with bare `"<chord>" = "..."` entries is invalid TOML for Umbriel and the whole config is rejected. Run `umbriel config validate` after editing.
 
 ### Stuck in a login → crash → greeter loop
-SDDM autologin retries the failing session. Break the loop by switching to a TTY (Ctrl+Alt+F3), fixing the config, or removing `/etc/sddm.conf.d/autologin.conf`.
+SDDM autologin retries the failing session, and greetd's `[initial_session]` does the same at boot. Break the loop by switching to a TTY (Ctrl+Alt+F3), fixing the config, or removing `/etc/sddm.conf.d/autologin.conf` (SDDM) / the `[initial_session]` block in `/etc/greetd/config.toml` (greetd). Bootstrap detects the active display manager; override with `--display-manager auto|sddm|greetd|none`.

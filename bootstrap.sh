@@ -11,9 +11,13 @@
 #
 # Usage:
 #   ./bootstrap.sh [--compositor hyprland|umbriel] [--no-autologin]
+#                  [--display-manager auto|sddm|greetd|none]
 #                  [--no-desktop] [--rice-base PATH] [--rice NAME] [--ssh]
 #
-# Defaults: compositor=hyprland, autologin=on, desktop=on, HTTPS clones.
+# Defaults: compositor=hyprland, autologin=on, display-manager=auto,
+#           desktop=on, HTTPS clones.
+# --display-manager auto detects the active display manager via systemd and
+# asks interactively when that fails; --no-autologin skips the config step.
 # --ssh uses git@github.com URLs (needs your SSH key set up first).
 #
 set -euo pipefail
@@ -29,6 +33,7 @@ RICE_SWITCHER_REPO="https://github.com/Kanapech/rice-switcher.git"
 
 COMPOSITOR="hyprland"
 AUTOLOGIN=1
+DISPLAY_MANAGER="auto"
 DESKTOP=1
 RICE_BASE="$HOME/.local/share/rices"
 RICE=""
@@ -38,6 +43,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --compositor)   [[ $# -ge 2 ]] || { echo "[error] --compositor needs a value" >&2; exit 1; }; COMPOSITOR="$2"; shift 2 ;;
     --no-autologin) AUTOLOGIN=0; shift ;;
+    --display-manager) [[ $# -ge 2 ]] || { echo "[error] --display-manager needs a value" >&2; exit 1; }; DISPLAY_MANAGER="$2"; shift 2 ;;
     --no-desktop)   DESKTOP=0; shift ;;
     --rice-base)    [[ $# -ge 2 ]] || { echo "[error] --rice-base needs a value" >&2; exit 1; }; RICE_BASE="$2"; shift 2 ;;
     --rice)         [[ $# -ge 2 ]] || { echo "[error] --rice needs a value" >&2; exit 1; }; RICE="$2"; shift 2 ;;
@@ -46,6 +52,11 @@ while [[ $# -gt 0 ]]; do
     *)              echo "[error] unknown arg: $1" >&2; exit 1 ;;
   esac
 done
+
+case "$DISPLAY_MANAGER" in
+  auto|sddm|greetd|none) ;;
+  *) echo "[error] --display-manager must be auto, sddm, greetd, or none" >&2; exit 1 ;;
+esac
 
 log()  { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[warn]\033[0m %s\n' "$*" >&2; }
@@ -159,6 +170,112 @@ log "rice switch $ACTIVE"
 fish --no-config -c "source $RS_DIR/rice.fish; rice switch $ACTIVE" \
   || warn "rice switch reported issues (check: rice status / rice doctor)"
 
+# ── Display manager autologin helpers ─────────────────────────────────────
+detect_display_manager() {
+  local unit=""
+  if command -v systemctl >/dev/null 2>&1; then
+    unit="$(systemctl show -p Id --value display-manager.service 2>/dev/null || true)"
+  fi
+  if [[ -z "$unit" && -L /etc/systemd/system/display-manager.service ]]; then
+    unit="$(basename "$(readlink -f /etc/systemd/system/display-manager.service)")"
+  fi
+  case "$unit" in
+    sddm.service)   echo sddm;   return 0 ;;
+    greetd.service) echo greetd; return 0 ;;
+  esac
+  # Fall back to installed binaries when no active unit is known.
+  local has_sddm=0 has_greetd=0
+  command -v sddm   >/dev/null 2>&1 && has_sddm=1
+  command -v greetd >/dev/null 2>&1 && has_greetd=1
+  if [[ "$has_sddm" -eq 1 && "$has_greetd" -eq 0 ]]; then echo sddm;   return 0; fi
+  if [[ "$has_greetd" -eq 1 && "$has_sddm" -eq 0 ]]; then echo greetd; return 0; fi
+  return 1
+}
+
+resolve_display_manager() {
+  [[ "$DISPLAY_MANAGER" == "auto" ]] || return 0
+  local detected
+  if detected="$(detect_display_manager)"; then
+    DISPLAY_MANAGER="$detected"
+    log "Detected display manager: $DISPLAY_MANAGER"
+    return 0
+  fi
+  if [[ -t 0 ]]; then
+    log "Could not auto-detect the display manager."
+    local choice
+    while true; do
+      read -r -p "Display manager for autologin [sddm/greetd/none] (default: sddm): " choice || choice=""
+      choice="${choice:-sddm}"
+      case "$choice" in
+        sddm|greetd|none) DISPLAY_MANAGER="$choice"; return 0 ;;
+        *) warn "invalid choice: $choice" ;;
+      esac
+    done
+  fi
+  warn "could not auto-detect the display manager; assuming sddm (pass --display-manager sddm|greetd|none to override)"
+  DISPLAY_MANAGER="sddm"
+}
+
+configure_sddm_autologin() {
+  sudo mkdir -p /etc/sddm.conf.d
+  sudo tee /etc/sddm.conf.d/autologin.conf >/dev/null <<EOF
+[Autologin]
+User=$(whoami)
+Session=rice
+EOF
+}
+
+configure_greetd_autologin() {
+  local user; user="$(whoami)"
+  local cfg="/etc/greetd/config.toml"
+  local launch="/usr/local/bin/rice-session-launch"
+  local tmp; tmp="$(mktemp)"
+  if [[ -f "$cfg" ]]; then
+    # Keep the user's greeter/default_session; only set/update [initial_session].
+    awk -v cmd="$launch" -v user="$user" '
+      BEGIN { in_sec=0; seen=0; has_cmd=0; has_user=0 }
+      function finish_section() {
+        if (!has_cmd)  { print "command = \"" cmd "\"";  has_cmd=1 }
+        if (!has_user) { print "user = \"" user "\""; has_user=1 }
+      }
+      /^[[:space:]]*\[/ {
+        if (in_sec) finish_section()
+        in_sec = 0
+        if ($0 ~ /^[[:space:]]*\[initial_session\][[:space:]]*$/) { seen=1; in_sec=1 }
+        print; next
+      }
+      in_sec && /^[[:space:]]*command[[:space:]]*=/ { if (!has_cmd)  { print "command = \"" cmd "\"";  has_cmd=1 };  next }
+      in_sec && /^[[:space:]]*user[[:space:]]*=/    { if (!has_user) { print "user = \"" user "\""; has_user=1 }; next }
+      { print }
+      END {
+        if (in_sec) finish_section()
+        if (!seen) { print ""; print "[initial_session]"; print "command = \"" cmd "\""; print "user = \"" user "\"" }
+      }
+    ' "$cfg" > "$tmp"
+  else
+    local default_session=""
+    if [[ -x /usr/bin/noctalia-greeter-session ]]; then
+      default_session="/usr/bin/noctalia-greeter-session"
+    elif command -v tuigreet >/dev/null 2>&1; then
+      default_session="$(command -v tuigreet) --time"
+    elif command -v regreet >/dev/null 2>&1; then
+      default_session="$(command -v regreet)"
+    elif command -v gtkgreet >/dev/null 2>&1; then
+      default_session="$(command -v gtkgreet) -l"
+    fi
+    {
+      if [[ -n "$default_session" ]]; then
+        printf '[default_session]\ncommand = "%s"\nuser = "greeter"\n\n' "$default_session"
+      fi
+      printf '[initial_session]\ncommand = "%s"\nuser = "%s"\n' "$launch" "$user"
+    } > "$tmp"
+    [[ -n "$default_session" ]] || warn "no greeter found for /etc/greetd/config.toml — set [default_session] manually (autologin still works until logout)"
+  fi
+  sudo install -d -m 0755 /etc/greetd
+  sudo install -m 0644 -o root -g root "$tmp" "$cfg"
+  rm -f "$tmp"
+}
+
 # ── 9. System pieces (sudo) ───────────────────────────────────────────────
 log "Installing system pieces"
 sudo mkdir -p /etc/rice /usr/local/share/wayland-sessions
@@ -185,12 +302,20 @@ EOF
 echo "$COMPOSITOR" | sudo tee /etc/rice/compositor >/dev/null
 
 if [[ "$AUTOLOGIN" -eq 1 ]]; then
-  sudo mkdir -p /etc/sddm.conf.d
-  sudo tee /etc/sddm.conf.d/autologin.conf >/dev/null <<EOF
-[Autologin]
-User=$(whoami)
-Session=rice
-EOF
+  resolve_display_manager
+  case "$DISPLAY_MANAGER" in
+    sddm)
+      log "Configuring SDDM autologin"
+      configure_sddm_autologin
+      ;;
+    greetd)
+      log "Configuring greetd autologin ([initial_session])"
+      configure_greetd_autologin
+      ;;
+    none)
+      log "Skipping autologin configuration"
+      ;;
+  esac
 fi
 
 # ── 10. Verify ────────────────────────────────────────────────────────────
