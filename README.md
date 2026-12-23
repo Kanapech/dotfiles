@@ -19,6 +19,7 @@ Personal dotfiles with a generic rice management system built on [chezmoi](https
    - Install dependencies (chezmoi, rice-switcher, etc.).
    - Prompt for your **machine name** (e.g., `main`, `laptop`, `server`).
    - Apply the dotfiles based on your machine name.
+   - Install only the chosen compositor (`--compositor hyprland|umbriel`, default `hyprland`) plus the active rice's `packages = [...]` declared in its `manifest.toml` (base + inherited). Use `--no-desktop` to skip desktop packages, `--no-nvidia` to skip the NVIDIA driver step, `--no-aur` to avoid installing an AUR helper, `--display-manager auto|sddm|greetd|none` to override autologin detection, and `--rice <name>` to pick the active rice.
 
 3. **Machine-specific configs**:
    - Templates branch on `.machine` (set during bootstrap).
@@ -68,6 +69,7 @@ rices/<name>/
 ### Steps
 
 1. **Copy the closest rice** (`cp -r rices/default rices/<name>` is a good start) and edit `manifest.toml`:
+   - `packages = [...]` (top-level, before the first table): packages the rice needs; bootstrap installs them for the active rice and `rice switch` offers to install them if missing
    - `[metadata]`: author, version, description
    - `[inherit]`: `base = "base"` (gives you hypridle/hyprlock, rofi, yazi, kitty symlinks)
    - `[scripts]`: `start`/`stop` (declared; the switcher runs them by path)

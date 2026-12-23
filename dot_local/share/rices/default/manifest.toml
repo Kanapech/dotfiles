@@ -1,3 +1,6 @@
+# Packages required by this rice (inherits base's packages too).
+packages = ["waybar", "swaync", "wlogout", "hyprpaper", "uwsm", "wl-clipboard", "cliphist", "grim", "slurp"]
+
 [metadata]
 author = "Kanapech"
 description = "Default rice (Waybar, SwayNC, Wlogout)"

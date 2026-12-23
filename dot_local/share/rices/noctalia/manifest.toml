@@ -1,3 +1,6 @@
+# Packages required by this rice (inherits base's packages too).
+packages = ["noctalia"]
+
 [metadata]
 author = "Kanapech"
 version = "0.1.0"

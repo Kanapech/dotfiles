@@ -12,12 +12,16 @@
 # Usage:
 #   ./bootstrap.sh [--compositor hyprland|umbriel] [--no-autologin]
 #                  [--display-manager auto|sddm|greetd|none]
-#                  [--no-desktop] [--rice-base PATH] [--rice NAME] [--ssh]
+#                  [--no-desktop] [--no-nvidia] [--no-aur]
+#                  [--rice-base PATH] [--rice NAME] [--ssh]
 #
 # Defaults: compositor=hyprland, autologin=on, display-manager=auto,
-#           desktop=on, HTTPS clones.
+#           desktop=on, nvidia=on, aur=on, HTTPS clones.
 # --display-manager auto detects the active display manager via systemd and
 # asks interactively when that fails; --no-autologin skips the config step.
+# Only the chosen compositor and the active rice's declared packages are
+# installed; --no-desktop skips all desktop packages, --no-nvidia skips the
+# NVIDIA driver step, and --no-aur avoids auto-installing an AUR helper.
 # --ssh uses git@github.com URLs (needs your SSH key set up first).
 #
 set -euo pipefail
@@ -35,8 +39,12 @@ COMPOSITOR="hyprland"
 AUTOLOGIN=1
 DISPLAY_MANAGER="auto"
 DESKTOP=1
+NVIDIA=1
+AUR=1
 RICE_BASE="$HOME/.local/share/rices"
 RICE=""
+CHEZMOI_SRC="$HOME/.local/share/chezmoi"
+RS_DIR="$HOME/.config/fish/functions/rice_switcher"
 
 # ── Args ──────────────────────────────────────────────────────────────────
 while [[ $# -gt 0 ]]; do
@@ -45,6 +53,8 @@ while [[ $# -gt 0 ]]; do
     --no-autologin) AUTOLOGIN=0; shift ;;
     --display-manager) [[ $# -ge 2 ]] || { echo "[error] --display-manager needs a value" >&2; exit 1; }; DISPLAY_MANAGER="$2"; shift 2 ;;
     --no-desktop)   DESKTOP=0; shift ;;
+    --no-nvidia)    NVIDIA=0; shift ;;
+    --no-aur)       AUR=0; shift ;;
     --rice-base)    [[ $# -ge 2 ]] || { echo "[error] --rice-base needs a value" >&2; exit 1; }; RICE_BASE="$2"; shift 2 ;;
     --rice)         [[ $# -ge 2 ]] || { echo "[error] --rice needs a value" >&2; exit 1; }; RICE="$2"; shift 2 ;;
     --ssh)          DOTFILES_REPO="git@github.com:Kanapech/dotfiles.git"; RICE_SWITCHER_REPO="git@github.com:Kanapech/rice-switcher.git"; shift ;;
@@ -52,6 +62,11 @@ while [[ $# -gt 0 ]]; do
     *)              echo "[error] unknown arg: $1" >&2; exit 1 ;;
   esac
 done
+
+case "$COMPOSITOR" in
+  hyprland|umbriel) ;;
+  *) echo "[error] --compositor must be hyprland or umbriel" >&2; exit 1 ;;
+esac
 
 case "$DISPLAY_MANAGER" in
   auto|sddm|greetd|none) ;;
@@ -73,48 +88,97 @@ pkg_install() {
   fi
 }
 
-# ── 1. Core dependencies ──────────────────────────────────────────────────
-log "Installing core dependencies (fish dasel jq chezmoi lua)"
-if ! command -v paru >/dev/null && ! command -v yay >/dev/null; then
-  log "No AUR helper found — installing paru (official repo, needed for dasel)"
-  sudo pacman -S --needed paru || warn "could not install paru"
+# ── 1. Ensure dotfiles at ~/.local/share/chezmoi ──────────────────────────
+if [[ ! -d "$CHEZMOI_SRC/.git" ]]; then
+  log "Cloning dotfiles into $CHEZMOI_SRC"
+  git clone "$DOTFILES_REPO" "$CHEZMOI_SRC"
 fi
-if command -v paru >/dev/null || command -v yay >/dev/null; then
-  pkg_install fish dasel jq chezmoi lua
+
+# ── 2. Core dependencies ──────────────────────────────────────────────────
+log "Installing core dependencies (fish dasel jq chezmoi lua)"
+if command -v dasel >/dev/null; then
+  log "dasel already installed — no AUR helper needed"
+  pkg_install fish jq chezmoi lua
+elif [[ "$AUR" -eq 1 ]]; then
+  if ! command -v paru >/dev/null && ! command -v yay >/dev/null; then
+    log "No AUR helper found — installing paru (official repo, needed for dasel)"
+    sudo pacman -S --needed paru || warn "could not install paru"
+  fi
+  if command -v paru >/dev/null || command -v yay >/dev/null; then
+    pkg_install fish dasel jq chezmoi lua
+  else
+    warn "no paru/yay — dasel (AUR) may not install via pacman alone"
+    pkg_install fish jq chezmoi lua
+  fi
 else
-  warn "no paru/yay — dasel (AUR) may not install via pacman alone"
+  warn "--no-aur set and dasel is missing — dasel is AUR-only, install it manually"
   pkg_install fish jq chezmoi lua
 fi
 for b in fish dasel jq chezmoi luac; do
   command -v "$b" >/dev/null || warn "$b not found after install"
 done
 
-# ── 2. Desktop dependencies (optional) ────────────────────────────────────
-if [[ "$DESKTOP" -eq 1 ]]; then
-  log "Installing desktop packages"
-  pkg_install hyprland rofi waybar swaync wlogout hyprpaper hyprlock hypridle noctalia umbriel \
-    || warn "some desktop packages failed to install"
-fi
+# ── Rice package resolution (manifest packages = [...]) ────────────────────
+manifest_packages() {
+  [[ -f "$1" ]] || return 0
+  dasel query -i toml -o json 'packages' < "$1" 2>/dev/null \
+    | jq -r 'if type == "array" then .[] else empty end' 2>/dev/null || true
+}
 
-# ── 2b. GPU: NVIDIA drivers + modeset check ───────────────────────────────
-if command -v lspci >/dev/null && lspci | grep -qi nvidia; then
-  log "NVIDIA GPU detected — installing drivers"
-  pkg_install nvidia nvidia-utils || warn "NVIDIA drivers failed to install"
-  modeset="$(cat /sys/module/nvidia_drm/parameters/modeset 2>/dev/null || echo unknown)"
-  if [[ "$modeset" != "Y" ]]; then
-    warn "nvidia_drm.modeset='$modeset' (not Y) — enable nvidia_drm.modeset=1 in kernel cmdline and reboot; compositor may fail otherwise"
+rice_packages() {
+  local dir="$CHEZMOI_SRC/dot_local/share/rices/$1"
+  local seen=" "
+  while [[ -n "$dir" && -f "$dir/manifest.toml" && "$seen" != *" $dir "* ]]; do
+    seen+="$dir "
+    manifest_packages "$dir/manifest.toml"
+    local base
+    base="$(dasel query -i toml -o json 'inherit.base' < "$dir/manifest.toml" 2>/dev/null | tr -d '"' || true)"
+    [[ -z "$base" || "$base" == "null" ]] && break
+    dir="$CHEZMOI_SRC/dot_local/share/rices/$base"
+  done | awk 'NF && !seen[$0]++'
+}
+
+ACTIVE_RICE="$RICE"
+if [[ -z "$ACTIVE_RICE" ]]; then
+  ACTIVE_RICE="$(sed -n 's/^active = "\(.*\)"/\1/p' "$CHEZMOI_SRC/.chezmoidata.toml" 2>/dev/null | head -1)"
+fi
+[[ -z "$ACTIVE_RICE" ]] && ACTIVE_RICE="noctalia"
+
+# ── 3. Desktop packages (chosen compositor + active rice deps) ─────────────
+if [[ "$DESKTOP" -eq 1 ]]; then
+  if ! command -v dasel >/dev/null; then
+    warn "dasel unavailable — cannot read rice packages; installing compositor only"
+    pkg_install "$COMPOSITOR" || warn "some desktop packages failed to install"
+  else
+    active_pkgs=()
+    mapfile -t active_pkgs < <(rice_packages "$ACTIVE_RICE")
+    log "Installing desktop packages (compositor: $COMPOSITOR, rice: $ACTIVE_RICE: ${active_pkgs[*]:-none})"
+    pkg_install "$COMPOSITOR" "${active_pkgs[@]}" || warn "some desktop packages failed to install"
   fi
 fi
 
-# ── 3. Ensure dotfiles at ~/.local/share/chezmoi ──────────────────────────
-CHEZMOI_SRC="$HOME/.local/share/chezmoi"
-if [[ ! -d "$CHEZMOI_SRC/.git" ]]; then
-  log "Cloning dotfiles into $CHEZMOI_SRC"
-  git clone "$DOTFILES_REPO" "$CHEZMOI_SRC"
+# ── 3b. GPU: NVIDIA drivers + modeset check ────────────────────────────────
+if [[ "$DESKTOP" -eq 1 && "$NVIDIA" -eq 1 ]]; then
+  has_nvidia=0
+  for dev in /sys/bus/pci/devices/*/vendor; do
+    [[ -r "$dev" ]] || continue
+    [[ "$(cat "$dev")" == "0x10de" ]] && { has_nvidia=1; break; }
+  done
+  if [[ "$has_nvidia" -eq 1 ]]; then
+    if pacman -T nvidia-utils >/dev/null 2>&1; then
+      log "NVIDIA GPU detected — driver provider already installed, skipping"
+    else
+      log "NVIDIA GPU detected — installing nvidia + nvidia-utils"
+      pkg_install nvidia nvidia-utils || warn "NVIDIA drivers failed to install"
+    fi
+    modeset="$(cat /sys/module/nvidia_drm/parameters/modeset 2>/dev/null || echo unknown)"
+    if [[ "$modeset" != "Y" ]]; then
+      warn "nvidia_drm.modeset='$modeset' (not Y) — enable nvidia_drm.modeset=1 in kernel cmdline and reboot; compositor may fail otherwise"
+    fi
+  fi
 fi
 
 # ── 4. Clone rice-switcher ────────────────────────────────────────────────
-RS_DIR="$HOME/.config/fish/functions/rice_switcher"
 if [[ ! -d "$RS_DIR/.git" ]]; then
   log "Cloning rice-switcher into $RS_DIR"
   mkdir -p "$(dirname "$RS_DIR")"
@@ -285,9 +349,13 @@ sudo tee /usr/local/bin/rice-session-launch >/dev/null <<'EOF'
 # Launch the compositor chosen by `rice session <hyprland|umbriel>`
 choice="$(cat /etc/rice/compositor 2>/dev/null)"
 case "$choice" in
-    umbriel) exec /usr/bin/start-umbriel ;;
-    *)       exec /usr/bin/start-hyprland ;;
+    umbriel)  [[ -x /usr/bin/start-umbriel ]]  && exec /usr/bin/start-umbriel ;;
+    hyprland) [[ -x /usr/bin/start-hyprland ]] && exec /usr/bin/start-hyprland ;;
 esac
+# Missing/unknown compositor choice: fall back to whichever one is installed.
+[[ -x /usr/bin/start-umbriel ]]  && exec /usr/bin/start-umbriel
+[[ -x /usr/bin/start-hyprland ]] && exec /usr/bin/start-hyprland
+exec /usr/bin/start-hyprland
 EOF
 sudo chmod +x /usr/local/bin/rice-session-launch
 
